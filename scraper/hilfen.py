@@ -28,7 +28,9 @@ def hole(url, methode="GET", versuche=3, **kwargs):
                 letzter_fehler = f"HTTP {r.status_code}"
                 time.sleep(2 + 3 * i)
                 continue
-            r.raise_for_status()
+            if r.status_code >= 400:
+                ausschnitt = " ".join(r.text[:160].split())
+                raise requests.HTTPError(f"HTTP {r.status_code}: {ausschnitt}")
             return r
         except requests.RequestException as e:
             letzter_fehler = str(e)

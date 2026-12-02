@@ -116,6 +116,9 @@ def main():
                 zq["je_erfolgreich"] = True
             zq.update(zuletzt_ok=t, fehler="", fehler_seit="", hinweis=info.get("hinweis", ""))
             print(f"  ✓ {len(liste)} Angebote gelesen, {len(zq['wohnungen'])} gespeichert")
+            for w in liste[:2]:
+                print(f"    z.B. {w['zimmer']} Zi | {w['flaeche']} m² | warm {w['warm']} | kalt {w['kalt']} | "
+                      f"WBS {w['wbs']} | {w['gesellschaft']} | {w['adresse']} | {w['bezirk']} | {w['url'][:90]}")
         except Exception as e:  # eine kaputte Quelle soll die anderen nicht stoppen
             zq["fehler"] = str(e)[:300]
             zq["fehler_seit"] = zq.get("fehler_seit") or t

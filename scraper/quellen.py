@@ -341,7 +341,19 @@ def _vonovia_art(api, basis, pfad, quelle, name, extra):
         params = {"rentType": "miete", "city": "Berlin", "immoType": "wohnung",
                   "limit": str(limit), "offset": str(seite * limit), "orderBy": "date_asc"}
         params.update(extra)
-        daten = hole(api, params=params, headers={"Accept": "application/json", "Referer": basis + "/"}).json()
+        daten = None
+        fehler = ""
+        for kopf in ({"Accept": "application/json, text/plain, */*", "Referer": basis + "/"},
+                     {"Accept": "*/*", "Referer": basis + "/zuhause-finden/", "Origin": basis,
+                      "Sec-Fetch-Mode": "cors", "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Dest": "empty"},
+                     {"Accept": "*/*"}):
+            try:
+                daten = hole(api, versuche=1, params=params, headers=kopf).json()
+                break
+            except (RuntimeError, ValueError) as e:
+                fehler = str(e)
+        if daten is None:
+            raise RuntimeError(fehler)
         teil = daten.get("results") or []
         for it in teil:
             wid = str(it.get("wrk_id") or "")
@@ -479,10 +491,16 @@ def parse_karten(html, basis_url, muster, name, quelle, miete_art="unbekannt", n
 def karten(cfg, bekannte_ids, voll):
     url = cfg["url"]
     muster = cfg.get("link_enthaelt") or urlparse(url).path.rstrip("/").split("/")[-1]
-    liste = parse_karten(hole(url).text, url, muster, cfg.get("name", ""), cfg["id"],
+    html = hole(url).text
+    liste = parse_karten(html, url, muster, cfg.get("name", ""), cfg["id"],
                          cfg.get("miete", "unbekannt"), cfg.get("nur_berlin", True))
     if not liste:
-        raise RuntimeError("Keine Wohnungen erkannt (Seite lädt Angebote evtl. per JavaScript)")
+        alle = parse_karten(html, url, muster, cfg.get("name", ""), cfg["id"], "unbekannt", False)
+        links = len({a for a in re.findall(r'href="([^"]*)"', html) if muster in a})
+        if alle:
+            orte = ", ".join(sorted({w["adresse"].split(",")[-1].strip() for w in alle if w["adresse"]})[:6])
+            raise RuntimeError(f"{len(alle)} Angebote gefunden, aber keins in Berlin ({orte})")
+        raise RuntimeError(f"Keine Wohnungen erkannt ({links} passende Links, {len(html)} Zeichen HTML)")
     return liste, {"vollstaendig": True, "hinweis": "experimentell"}
 
 
