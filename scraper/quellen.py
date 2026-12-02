@@ -425,6 +425,12 @@ def _adresse_finden(karte, text):
     m = _RE_ADRESSE_OHNE_PLZ.search(text)
     if m:
         return m.group(1).strip(), "", m.group(2).strip()
+    # Straße und "PLZ Ort" stehen in getrennten Elementen (z. B. Adler)
+    teile = [" ".join(x.split()) for x in karte.stripped_strings]
+    ort = next((re.match(rf"^(\d{{5}})\s+({_ORT})$", x) for x in teile if re.match(r"^\d{5}\s+\S", x)), None)
+    strasse = next((x for x in teile if len(x) < 50 and re.match(rf"^[A-ZÄÖÜ][\wäöüß.\- ]+\s{_HAUSNR}$", x)), None)
+    if ort and strasse:
+        return strasse, ort.group(1), ort.group(2)
     return None
 
 
