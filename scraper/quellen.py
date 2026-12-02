@@ -501,12 +501,22 @@ def karten(cfg, bekannte_ids, voll):
     html = hole(url).text
     liste = parse_karten(html, url, muster, cfg.get("name", ""), cfg["id"],
                          cfg.get("miete", "unbekannt"), cfg.get("nur_berlin", True))
+    if liste and not liste[0]["adresse"]:
+        karte = _karte_finden(BeautifulSoup(html, "html.parser").find("a", href=lambda h: h and muster in h), muster, url)
+        if karte is not None:
+            print("    Karte ohne Adresse:", " | ".join(list(karte.stripped_strings)[:14])[:400])
     if not liste:
         alle = parse_karten(html, url, muster, cfg.get("name", ""), cfg["id"], "unbekannt", False)
         links = len({a for a in re.findall(r'href="([^"]*)"', html) if muster in a})
         if alle:
             orte = ", ".join(sorted({w["adresse"].split(",")[-1].strip() for w in alle if w["adresse"]})[:6])
             raise RuntimeError(f"{len(alle)} Angebote gefunden, aber keins in Berlin ({orte})")
+        soup = BeautifulSoup(html, "html.parser")
+        for a in [a for a in soup.find_all("a", href=True) if muster in a["href"]][2:5]:
+            el = a
+            for _ in range(4):
+                el = el.parent if el.parent is not None else el
+            print("    Beispiel-Link:", a["href"][:100], "| Umgebung:", " ".join(el.get_text(" ", strip=True).split())[:300])
         raise RuntimeError(f"Keine Wohnungen erkannt ({links} passende Links, {len(html)} Zeichen HTML)")
     return liste, {"vollstaendig": True, "hinweis": "experimentell"}
 
