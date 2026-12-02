@@ -58,7 +58,7 @@
    "id": "gcp",
    "typ": "karten",
    "name": "Grand City Properties",
-   "aktiv": true,
+   "aktiv": false,
    "miete": "kalt",
    "url": "https://www.grandcityproperty.de/mieten/wohnungssuche/wohnung-berlin",
    "link_enthaelt": "/mieten/wohnungssuche/"
@@ -73,6 +73,10 @@
   {
    "name": "Deutsche Wohnen",
    "url": "https://www.deutsche-wohnen.com/mieten/mietangebote"
+  },
+  {
+   "name": "Grand City Properties",
+   "url": "https://www.grandcityproperty.de/mieten/wohnungssuche/wohnung-berlin"
   },
   {
    "name": "Heimstaden",

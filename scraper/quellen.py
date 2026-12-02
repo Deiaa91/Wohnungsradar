@@ -415,6 +415,7 @@ _RE_ADRESSE_OHNE_PLZ = re.compile(rf"([A-ZÄÖÜ][\wäöüß\-]*{_STRASSEN_ENDE}
 
 def _adresse_finden(karte, text):
     for s in karte.stripped_strings:
+        s = " ".join(s.split())
         m = _RE_ADRESSE.search(s)
         if m and len(s) < 120:
             return m.group(1).strip(), m.group(2), m.group(3).strip()
@@ -464,7 +465,7 @@ def parse_karten(html, basis_url, muster, name, quelle, miete_art="unbekannt", n
         if karte is None:
             continue
         gesehen.add(url)
-        text = karte.get_text(" ", strip=True)
+        text = " ".join(karte.get_text(" ", strip=True).split())
         adr = _adresse_finden(karte, text)
         if nur_berlin and not _ist_berlin(text, adr, url):
             continue
@@ -504,7 +505,7 @@ def karten(cfg, bekannte_ids, voll):
     if liste and not liste[0]["adresse"]:
         karte = _karte_finden(BeautifulSoup(html, "html.parser").find("a", href=lambda h: h and muster in h), muster, url)
         if karte is not None:
-            print("    Karte ohne Adresse:", " | ".join(list(karte.stripped_strings)[:14])[:400])
+            print("    Karte ohne Adresse:", " ".join(" | ".join(karte.stripped_strings).split())[:500])
     if not liste:
         alle = parse_karten(html, url, muster, cfg.get("name", ""), cfg["id"], "unbekannt", False)
         links = len({a for a in re.findall(r'href="([^"]*)"', html) if muster in a})
