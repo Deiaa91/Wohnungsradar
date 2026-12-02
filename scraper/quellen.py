@@ -407,9 +407,10 @@ _RE_FLAECHE = re.compile(r"(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:m²|m2|qm)", re.I)
 _RE_PREIS = re.compile(r"(\d{1,2}\.\d{3}(?:,\d{1,2})?|\d{3,4}(?:,\d{1,2})?)\s*(?:€|EUR|Euro)", re.I)
 _HAUSNR = r"\d+\s?[a-zA-Z]?(?:\s?[-/]\s?\d+\s?[a-zA-Z]?)?"
 _ORT = r"[A-ZÄÖÜ][\wäöüß\-]+(?:[ -]\(?[A-ZÄÖÜ][\wäöüß\-)]+)?"
-_RE_ADRESSE = re.compile(rf"^(?:.*?\s)?([A-ZÄÖÜ][\wäöüß.\-]+(?:\s[A-ZÄÖÜa-zäöüß.\-]+){{0,3}}\s{_HAUSNR}),?\s+(\d{{5}})\s+({_ORT})")
+_RE_ADRESSE = re.compile(rf"^(?:.*?\s)?([A-ZÄÖÜ][\wäöüß.\-]+(?:\s[A-ZÄÖÜa-zäöüß.\-]+){{0,3}}\s{_HAUSNR}),?\s*(\d{{5}})\s+({_ORT})")
 _STRASSEN_ENDE = r"(?:str\.|straße|strasse|weg|allee|platz|damm|ring|ufer|chaussee|gasse|pfad|steig|zeile|promenade|markt|hof|berg|garten|anger|park|stieg|kiez|aue|tor)"
-_RE_ADRESSE_LOSE = re.compile(rf"([A-ZÄÖÜ][\wäöüß\-]*{_STRASSEN_ENDE}(?:\s[A-ZÄÖÜ][\wäöüß\-]*)?\s{_HAUSNR}),?\s+(\d{{5}})\s+({_ORT})", re.I)
+_RE_ADRESSE_LOSE = re.compile(rf"([A-ZÄÖÜ][\wäöüß\-]*{_STRASSEN_ENDE}(?:\s[A-ZÄÖÜ][\wäöüß\-]*)?\s?{_HAUSNR}),?\s*(\d{{5}})\s+({_ORT})", re.I)
+_RE_ADRESSE_OHNE_PLZ = re.compile(rf"([A-ZÄÖÜ][\wäöüß\-]*{_STRASSEN_ENDE}(?:\s[A-ZÄÖÜ][\wäöüß\-]*)?\s?{_HAUSNR}),\s*({_ORT})", re.I)
 
 
 def _adresse_finden(karte, text):
@@ -420,22 +421,28 @@ def _adresse_finden(karte, text):
     m = _RE_ADRESSE_LOSE.search(text)
     if m:
         return m.group(1).strip(), m.group(2), m.group(3).strip()
+    m = _RE_ADRESSE_OHNE_PLZ.search(text)
+    if m:
+        return m.group(1).strip(), "", m.group(2).strip()
     return None
 
 
-def _ist_berlin(text, adr):
+def _ist_berlin(text, adr, url=""):
+    if "berlin" in urlparse(url).path.lower():
+        return True
     if adr:
         return "berlin" in adr[2].lower()
     return bool(re.search(r"\b1[0-4]\d{3}\s+Berlin\b|\bBerlin[- ](?:[A-ZÄÖÜ])", text))
 
 
-def _karte_finden(a, muster):
+def _karte_finden(a, muster, basis_url):
     el = a
     for _ in range(8):
         el = el.parent
         if el is None or el.name in ("body", "html"):
             return None
-        links = {x["href"] for x in el.find_all("a", href=True) if muster in x["href"]}
+        links = {urljoin(basis_url, x["href"]).split("#")[0]
+                 for x in el.find_all("a", href=True) if muster in x["href"]}
         if len(links) > 1:
             return None
         text = el.get_text(" ", strip=True)
@@ -450,16 +457,16 @@ def parse_karten(html, basis_url, muster, name, quelle, miete_art="unbekannt", n
     for a in soup.find_all("a", href=True):
         if muster not in a["href"]:
             continue
-        url = urljoin(basis_url, a["href"])
+        url = urljoin(basis_url, a["href"]).split("#")[0]
         if url in gesehen:
             continue
-        karte = _karte_finden(a, muster)
+        karte = _karte_finden(a, muster, basis_url)
         if karte is None:
             continue
         gesehen.add(url)
         text = karte.get_text(" ", strip=True)
         adr = _adresse_finden(karte, text)
-        if nur_berlin and not _ist_berlin(text, adr):
+        if nur_berlin and not _ist_berlin(text, adr, url):
             continue
         z = _RE_ZIMMER.search(text)
         f = _RE_FLAECHE.search(text)
@@ -478,7 +485,7 @@ def parse_karten(html, basis_url, muster, name, quelle, miete_art="unbekannt", n
         titel = (ueberschrift.get_text(" ", strip=True) if ueberschrift else a.get_text(" ", strip=True))[:140]
         ergebnis.append(wohnung(
             quelle=quelle, sid=url, gesellschaft=name, titel=titel,
-            adresse=f"{adr[0]}, {adr[1]} {adr[2]}" if adr else "",
+            adresse=f"{adr[0]}, {adr[1]} {adr[2]}".replace(",  ", ", ") if adr else "",
             zimmer=zahl(z.group(1)) if z else None, flaeche=zahl(f.group(1)) if f else None,
             kalt=preis if art == "kalt" else None,
             warm=preis if art in ("warm", "unbekannt") else None,
