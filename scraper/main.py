@@ -176,27 +176,31 @@ def main():
         if not zustand.get("initialisiert"):
             for w in passend:
                 gesendet[w["schluessel"]] = t
-            nachricht("Wohnungsradar ist aktiv ✅",
-                      ("Gerade passt 1 Wohnung" if len(passend) == 1 else f"Gerade passen {len(passend)} Wohnungen") + " zu deinem Filter. "
-                      "Ab jetzt bekommst du jede neue passende Wohnung hier als Nachricht – mit Link zum Angebot.",
-                      seite, "Alle Angebote ansehen", zustand)
             zustand["initialisiert"] = True
         else:
             neu = [w for w in passend if w["schluessel"] not in gesendet]
             still = [w for w in neu if w["neu_aus_neuer_quelle"]]
             laut = sorted((w for w in neu if not w["neu_aus_neuer_quelle"]), key=lambda w: w["erstmals"])
             limit = pf.get("max_nachrichten_pro_lauf", 8)
+            zugestellt = 0
             for w in laut[:limit]:
-                wohnung_melden(w, zustand)
+                if wohnung_melden(w, zustand):
+                    gesendet[w["schluessel"]] = t
+                    zugestellt += 1
                 time.sleep(1)
-            rest = len(laut[limit:]) + len(still)
-            if rest:
-                nachricht("1 weitere passende Wohnung" if rest == 1 else f"{rest} weitere passende Wohnungen",
-                          "Alle Angebote findest du auf deiner Wohnungsradar-Seite.", seite,
-                          "Seite öffnen", zustand)
-            for w in neu:
-                gesendet[w["schluessel"]] = t
-            print(f"Push: {min(len(laut), limit)} einzeln, {rest} zusammengefasst")
+            rest = [w for w in laut[limit:]] + still
+            if rest and nachricht("1 weitere passende Wohnung" if len(rest) == 1 else f"{len(rest)} weitere passende Wohnungen",
+                                  "Alle Angebote findest du auf deiner Wohnungsradar-Seite.", seite,
+                                  "Seite öffnen", zustand):
+                for w in rest:
+                    gesendet[w["schluessel"]] = t
+            print(f"Push: {zugestellt} einzeln zugestellt, {len(rest)} zusammengefasst")
+        if not zustand.get("willkommen_gesendet"):
+            if nachricht("Wohnungsradar ist aktiv ✅",
+                         ("Gerade passt 1 Wohnung" if len(passend) == 1 else f"Gerade passen {len(passend)} Wohnungen")
+                         + " zu deinem Filter. Ab jetzt bekommst du jede neue passende Wohnung hier als Nachricht – mit Link zum Angebot.",
+                         seite, "Alle Angebote ansehen", zustand):
+                zustand["willkommen_gesendet"] = True
     grenze = t0 - timedelta(days=120)
     zustand["gesendet"] = {k: v for k, v in gesendet.items() if (lies_iso(v) or t0) > grenze}
 

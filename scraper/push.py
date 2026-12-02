@@ -102,6 +102,7 @@ def nachricht(titel, text, url=None, knopf="Öffnen", zustand=None):
     ok2 = ntfy(titel, text, url)
     if not (ok1 or ok2):
         print(f"  (keine Push-Nachricht verschickt: {titel})")
+    return ok1 or ok2
 
 
 def wohnung_melden(w, zustand=None):
