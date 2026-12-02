@@ -53,25 +53,48 @@ def telegram_chat_id(zustand=None):
     return ""
 
 
+def telegram_chats_anzeigen():
+    """Zeigt im Protokoll, welche Chats/Gruppen dem Bot zuletzt geschrieben haben (für die Einrichtung)."""
+    token = os.environ.get("TELEGRAM_TOKEN", "").strip()
+    if not token:
+        return
+    try:
+        r = requests.get(f"https://api.telegram.org/bot{token}/getUpdates", timeout=15)
+        chats = {}
+        for upd in r.json().get("result", []):
+            for feld in ("message", "my_chat_member", "channel_post"):
+                chat = (upd.get(feld) or {}).get("chat") or {}
+                if chat.get("id"):
+                    name = chat.get("title") or chat.get("first_name") or ""
+                    chats[chat["id"]] = f"{chat['id']} ({chat.get('type')}: {name})"
+        if chats:
+            print("Telegram-Chats, die dem Bot zuletzt geschrieben haben:", "; ".join(chats.values()))
+    except (requests.RequestException, ValueError):
+        pass
+
+
 def telegram(text_html, url=None, knopf="Anzeige öffnen", zustand=None):
     token = os.environ.get("TELEGRAM_TOKEN", "").strip()
     if not token:
         return False
-    chat_id = telegram_chat_id(zustand)
-    if not chat_id:
+    ids = [c.strip() for c in telegram_chat_id(zustand).split(",") if c.strip()]
+    if not ids:
         return False
-    daten = {"chat_id": chat_id, "text": text_html, "parse_mode": "HTML",
-             "disable_web_page_preview": False}
+    daten = {"text": text_html, "parse_mode": "HTML", "disable_web_page_preview": False}
     if url:
         daten["reply_markup"] = {"inline_keyboard": [[{"text": knopf, "url": url}]]}
-    try:
-        r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json=daten, timeout=15)
-        if not r.ok:
-            print(f"  Telegram-Fehler: {r.status_code} {r.text[:200]}")
-        return r.ok
-    except requests.RequestException as e:
-        print(f"  Telegram fehlgeschlagen: {e}")
-        return False
+    erfolg = False
+    for chat_id in ids:  # mehrere IDs mit Komma trennen, z. B. "123,-100456"
+        try:
+            r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                              json=dict(daten, chat_id=chat_id), timeout=15)
+            if r.ok:
+                erfolg = True
+            else:
+                print(f"  Telegram-Fehler ({chat_id}): {r.status_code} {r.text[:200]}")
+        except requests.RequestException as e:
+            print(f"  Telegram fehlgeschlagen ({chat_id}): {e}")
+    return erfolg
 
 
 def ntfy(titel, text, url=None):

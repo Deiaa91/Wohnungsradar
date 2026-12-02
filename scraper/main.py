@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hilfen import adress_schluessel  # noqa: E402
-from push import kanal_vorhanden, nachricht, wohnung_melden  # noqa: E402
+from push import kanal_vorhanden, nachricht, telegram_chats_anzeigen, wohnung_melden  # noqa: E402
 from quellen import TYPEN  # noqa: E402
 
 WURZEL = Path(__file__).resolve().parent.parent
@@ -162,6 +162,7 @@ def main():
     wohnungen.sort(key=lambda w: w["erstmals"], reverse=True)
 
     # 3) Push-Nachrichten --------------------------------------------------------
+    telegram_chats_anzeigen()
     pf = cfg.get("push", {})
     gesendet = zustand.setdefault("gesendet", {})
     passend = [w for w in wohnungen if passt(w, pf)]
