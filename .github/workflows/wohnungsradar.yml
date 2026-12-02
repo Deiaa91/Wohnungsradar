@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/10 * * * *"   # alle 10 Minuten (GitHub startet manchmal etwas später)
   workflow_dispatch:          # Knopf "Run workflow" zum Sofort-Start
+    inputs:
+      alle_senden:
+        description: "Alle gerade passenden Wohnungen noch einmal in Telegram schicken"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["config.json", "docs/index.html", "scraper/**", ".github/workflows/**"]
@@ -46,6 +51,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ALLE_SENDEN: ${{ inputs.alle_senden }}
         run: python scraper/main.py
 
       - name: Stand speichern

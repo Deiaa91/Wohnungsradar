@@ -236,6 +236,15 @@ def main():
                 for w in rest:
                     gesendet[w["schluessel"]] = t
             print(f"Push: {zugestellt} einzeln zugestellt, {len(rest)} zusammengefasst")
+        if os.environ.get("ALLE_SENDEN", "").lower() == "true":
+            alle = sorted(passend, key=lambda w: w["erstmals"])[:30]
+            nachricht(f"📋 Übersicht: {len(alle)} passende Wohnung{'' if len(alle) == 1 else 'en'}", "Hier sind alle Wohnungen, die gerade zu eurem Filter passen.",
+                      seite, "Alle auf der Seite ansehen", zustand)
+            for w in alle:
+                if wohnung_melden(w, zustand, neu=False):
+                    gesendet[w["schluessel"]] = t
+                time.sleep(3.1)  # Telegram erlaubt in Gruppen ca. 20 Nachrichten pro Minute
+            print(f"Übersicht: {len(alle)} Wohnungen erneut geschickt")
         ziel = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or zustand.get("telegram_chat_id", "")
         if zustand.get("willkommen_an") != ziel:
             if nachricht("Wohnungsradar ist aktiv ✅",

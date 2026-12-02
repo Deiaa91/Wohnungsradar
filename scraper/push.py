@@ -141,12 +141,12 @@ def nachricht(titel, text, url=None, knopf="Öffnen", zustand=None):
     return ok1 or ok2
 
 
-def wohnung_melden(w, zustand=None):
+def wohnung_melden(w, zustand=None, neu=True):
     e = html.escape
     warm = f"{_fmt(w.get('warm'))} € warm" + (" (geschätzt)" if w.get("warm_geschaetzt") else "")
     if w.get("miete_unklar"):
         warm = f"{_fmt(w.get('warm'))} € (warm/kalt unklar)"
-    kopf = f"🏠 Neu: {_zimmer(w.get('zimmer'))} Zimmer · {_fmt(w.get('flaeche'))} m² · {warm}"
+    kopf = f"🏠 {'Neu: ' if neu else ''}{_zimmer(w.get('zimmer'))} Zimmer · {_fmt(w.get('flaeche'))} m² · {warm}"
     zeilen = [f"<b>{e(kopf)}</b>"]
     if w.get("qm_preis"):
         zeilen.append(f"💶 {_fmt(w['qm_preis'], 2)} €/m² warm")
