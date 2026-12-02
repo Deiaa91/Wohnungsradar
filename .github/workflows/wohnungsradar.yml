@@ -61,6 +61,13 @@ jobs:
           path: docs
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Kurz warten und erneut veröffentlichen (GitHub hakt manchmal)
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
 
       - name: Lebenszeichen (sonst schaltet GitHub den Zeitplan nach 60 Tagen ohne Commit ab)
         run: |
