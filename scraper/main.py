@@ -4,6 +4,7 @@ Start:  python scraper/main.py
 """
 import json
 import os
+import re
 import sys
 import time
 import traceback
@@ -51,8 +52,44 @@ def speichere(pfad, daten):
     tmp.replace(pfad)
 
 
+# Bekannte Bezirke: Postleitzahlen und Ortsteile (Quelle: Berliner PLZ-Verzeichnisse)
+BEZIRKE = {
+    "marzahn-hellersdorf": {
+        "plz": ["12619", "12621", "12623", "12627", "12629", "12679", "12681", "12683", "12685", "12687", "12689"],
+        "orte": ["Marzahn-Hellersdorf", "Marzahn", "Hellersdorf", "Biesdorf", "Kaulsdorf", "Mahlsdorf"],
+    },
+}
+
+
+def ausschluss_regeln(begriffe):
+    plz, worte = set(), set()
+    for b in begriffe or []:
+        b = str(b).strip()
+        if not b:
+            continue
+        if re.fullmatch(r"\d{5}", b):
+            plz.add(b)
+            continue
+        bekannt = BEZIRKE.get(b.lower())
+        if bekannt:
+            plz.update(bekannt["plz"])
+            worte.update(bekannt["orte"])
+        worte.add(b)
+    return plz, [re.compile(rf"\b{re.escape(w)}\b", re.I) for w in worte]
+
+
+def ist_ausgeschlossen(w, regeln):
+    plz, muster = regeln
+    if w.get("plz") and w["plz"] in plz:
+        return True
+    text = f"{w.get('bezirk') or ''} {w.get('adresse') or ''}"
+    return any(m.search(text) for m in muster)
+
+
 def passt(w, f):
     """Push-Filter aus config.json."""
+    if w.get("ausgeschlossen"):
+        return False
     if f.get("min_zimmer") and (w.get("zimmer") or 0) < f["min_zimmer"]:
         return False
     if f.get("min_flaeche") and (w.get("flaeche") or 0) < f["min_flaeche"]:
@@ -159,6 +196,9 @@ def main():
                 beste["wbs"] = x["wbs"]
         beste["neu_aus_neuer_quelle"] = all(x["quelle"] in erstmals_ok for x in gruppe)
         wohnungen.append(beste)
+    regeln = ausschluss_regeln(cfg.get("bezirke_ausschliessen", []))
+    for w in wohnungen:
+        w["ausgeschlossen"] = ist_ausgeschlossen(w, regeln)
     wohnungen.sort(key=lambda w: w["erstmals"], reverse=True)
 
     # 3) Push-Nachrichten --------------------------------------------------------
@@ -216,11 +256,12 @@ def main():
                        "hinweis": zq.get("hinweis", ""), "experimentell": q.get("typ") == "karten"})
     felder = ("schluessel", "quelle", "gesellschaft", "titel", "adresse", "bezirk", "plz", "zimmer",
               "flaeche", "warm", "kalt", "warm_geschaetzt", "miete_unklar", "qm_preis", "wbs", "url",
-              "links", "quellen", "frei_ab", "eingestellt", "erstmals")
+              "links", "quellen", "frei_ab", "eingestellt", "erstmals", "ausgeschlossen")
     speichere(DATEN, {
         "aktualisiert": t,
         "repo": repo,
         "push_filter": pf,
+        "bezirke_ausschliessen": cfg.get("bezirke_ausschliessen", []),
         "quellen": status,
         "nur_als_link": cfg.get("nur_als_link", []),
         "wohnungen": [{k: w.get(k) for k in felder} for w in wohnungen],

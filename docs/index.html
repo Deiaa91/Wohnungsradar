@@ -102,6 +102,7 @@
       <label class="breit">Ort, Straße oder Bezirk<input id="f-text" type="search" placeholder="z. B. Pankow, Spandau, 10437"></label>
       <div class="breit"><div style="font-size:.8rem;color:var(--mute);margin-bottom:6px">Gesellschaften (keine Auswahl = alle)</div><div class="chips" id="f-firmen"></div></div>
       <label class="check breit"><input id="f-neu" type="checkbox"> nur neue seit meinem letzten Besuch</label>
+      <label class="check breit" id="ausschluss-zeile" hidden><input id="f-ausgeschlossen" type="checkbox"> auch ausgeschlossene Bezirke zeigen <span id="ausschluss-namen" style="color:var(--mute)"></span></label>
       <div class="knoepfe">
         <button class="leise" id="zuruecksetzen" type="button">Auf Push-Filter zurücksetzen</button>
       </div>
@@ -160,7 +161,7 @@
     var p = (DATA && DATA.push_filter) || {};
     return { zimmer: p.min_zimmer || "", flaeche: p.min_flaeche || "", qm: p.max_qm_preis_warm || "",
              warm: p.max_warmmiete || "", wbs: p.wbs_erlaubt ? "alle" : (p.wbs_unklar_zeigen === false ? "sicher" : "ohne"),
-             sort: "neu", text: "", firmen: [], neu: false };
+             sort: "neu", text: "", firmen: [], neu: false, ausgeschlossen: false };
   }
   function ladeFilter(){
     var f = standardFilter();
@@ -171,6 +172,7 @@
     $("f-zimmer").value = filter.zimmer; $("f-flaeche").value = filter.flaeche; $("f-qm").value = filter.qm;
     $("f-warm").value = filter.warm; $("f-wbs").value = filter.wbs; $("f-sort").value = filter.sort;
     $("f-text").value = filter.text; $("f-neu").checked = !!filter.neu;
+    $("f-ausgeschlossen").checked = !!filter.ausgeschlossen;
     Array.prototype.forEach.call($("f-firmen").children, function(b){
       b.setAttribute("aria-pressed", filter.firmen.indexOf(b.dataset.firma) >= 0 ? "true" : "false");
     });
@@ -179,6 +181,7 @@
     filter.zimmer = $("f-zimmer").value; filter.flaeche = $("f-flaeche").value; filter.qm = $("f-qm").value;
     filter.warm = $("f-warm").value; filter.wbs = $("f-wbs").value; filter.sort = $("f-sort").value;
     filter.text = $("f-text").value; filter.neu = $("f-neu").checked;
+    filter.ausgeschlossen = $("f-ausgeschlossen").checked;
     schreib(SPEICHER, JSON.stringify(filter));
     zeichnen();
   }
@@ -189,6 +192,7 @@
 
   function passt(w){
     var z = num(filter.zimmer), f = num(filter.flaeche), q = num(filter.qm), m = num(filter.warm);
+    if (w.ausgeschlossen && !filter.ausgeschlossen) return false;
     if (z !== null && (w.zimmer || 0) < z) return false;
     if (f !== null && (w.flaeche || 0) < f) return false;
     if (q !== null && (w.qm_preis == null || w.qm_preis > q)) return false;
@@ -246,6 +250,7 @@
     if (num(filter.qm) !== null) t.push("≤ " + filter.qm + " €/m²");
     if (num(filter.warm) !== null) t.push("≤ " + filter.warm + " €");
     if (filter.wbs !== "alle") t.push("ohne WBS");
+    if (!filter.ausgeschlossen && DATA && (DATA.bezirke_ausschliessen || []).length) t.push("ohne " + DATA.bezirke_ausschliessen.join(", "));
     return t.join(" · ");
   }
 
@@ -297,7 +302,7 @@
 
   function verbinden(){
     ["f-zimmer","f-flaeche","f-qm","f-warm","f-text"].forEach(function(id){ $(id).addEventListener("input", formularLesen); });
-    ["f-wbs","f-sort","f-neu"].forEach(function(id){ $(id).addEventListener("change", formularLesen); });
+    ["f-wbs","f-sort","f-neu","f-ausgeschlossen"].forEach(function(id){ $(id).addEventListener("change", formularLesen); });
     $("f-firmen").addEventListener("click", function(e){
       var b = e.target.closest(".chip"); if (!b) return;
       var n = b.dataset.firma, i = filter.firmen.indexOf(n);
@@ -314,6 +319,10 @@
     .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function(d){
       DATA = d;
+      if ((d.bezirke_ausschliessen || []).length) {
+        $("ausschluss-zeile").hidden = false;
+        $("ausschluss-namen").textContent = "(" + d.bezirke_ausschliessen.join(", ") + ")";
+      }
       ladeFilter(); firmenChips(); filterInsFormular(); verbinden();
       standZeichnen(); quellenZeichnen(); zeichnen();
       setInterval(standZeichnen, 60000);

@@ -11,6 +11,10 @@
   "max_nachrichten_pro_lauf": 8
  },
  "_hinweis_push": "wbs_erlaubt=false: Wohnungen, die einen WBS verlangen, werden ignoriert. wbs_unklar_zeigen=true: Wohnungen ohne WBS-Angabe trotzdem melden. max_warmmiete=null heißt: egal.",
+ "bezirke_ausschliessen": [
+  "Marzahn-Hellersdorf"
+ ],
+ "_hinweis_bezirke": "Wohnungen aus diesen Bezirken, Ortsteilen oder Postleitzahlen kommen nicht per Telegram und sind auf der Seite ausgeblendet. Beispiel: [\"Marzahn-Hellersdorf\", \"Spandau\", \"13583\"]. Leere Liste [] = alle Bezirke.",
  "nebenkosten_schaetzung_pro_qm": 3.0,
  "_hinweis_nebenkosten": "Manche Anbieter (Vonovia, Deutsche Wohnen, GCP) nennen nur die Kaltmiete. Dann wird warm = kalt + diese Euro pro m² geschätzt.",
  "vollsuche_alle_stunden": 6,

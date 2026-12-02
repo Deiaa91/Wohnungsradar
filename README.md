@@ -67,6 +67,10 @@ Ab jetzt läuft alles automatisch.
 | `wbs_erlaubt` | `false` = Wohnungen mit WBS-Pflicht ignorieren |
 | `wbs_unklar_zeigen` | `true` = auch melden, wenn die Anzeige nichts zum WBS sagt |
 
+Bezirke ausschließen: `"bezirke_ausschliessen": ["Marzahn-Hellersdorf"]` (oben in `config.json`, nicht unter `push`).
+Erlaubt sind Bezirks- oder Ortsteilnamen und Postleitzahlen, z. B. `["Marzahn-Hellersdorf", "Spandau", "13583"]`.
+Diese Wohnungen kommen nicht per Telegram und sind auf der Seite ausgeblendet (dort per Häkchen wieder einblendbar).
+
 Vonovia, Deutsche Wohnen und GCP nennen nur die Kaltmiete. Dann wird die Warmmiete geschätzt
 (`nebenkosten_schaetzung_pro_qm`, Standard 3 €/m²) und als „geschätzt“ markiert.
 
