@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c4c">
+<title>Wohnungsradar Berlin</title>
+<style>
+  :root{
+    --bg:#f5f3ee; --card:#ffffff; --ink:#1c2220; --mute:#66706c; --line:#e3e0d8;
+    --acc:#0f5c4c; --acc-soft:#e3efeb; --neu:#d9480f; --warn:#b7791f; --bad:#b42318; --ok:#2f7d4f;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#121614; --card:#1b201e; --ink:#e8ece9; --mute:#9aa5a0; --line:#2b322f;
+           --acc:#5cc2a6; --acc-soft:#1f3530; --neu:#ff8a50; --warn:#e0a84a; --bad:#ff6b5e; --ok:#6fcf97; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+  header{padding:18px 0 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
+  h1 span{color:var(--acc)}
+  .stand{font-size:.85rem;color:var(--mute);text-align:right}
+  .stand.alt{color:var(--warn);font-weight:600}
+  details.filter{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:10px 0 12px}
+  details.filter summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+  details.filter summary::-webkit-details-marker{display:none}
+  details.filter summary .kurz{font-weight:400;color:var(--mute);font-size:.88rem;text-align:right}
+  .felder{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:0 14px 14px}
+  .felder label{display:flex;flex-direction:column;font-size:.8rem;color:var(--mute);gap:4px}
+  .felder .breit{grid-column:1/-1}
+  input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+  input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:.85rem;cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+  .check{flex-direction:row!important;align-items:center;gap:8px!important;font-size:.92rem!important;color:var(--ink)!important}
+  .check input{width:auto}
+  .knoepfe{display:flex;gap:8px;grid-column:1/-1}
+  button.leise{font:inherit;font-size:.85rem;background:none;border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:8px 12px;cursor:pointer}
+  .zaehler{font-size:.92rem;color:var(--mute);margin:4px 2px 10px}
+  .zaehler b{color:var(--ink)}
+  .karte{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+  .karte.ist-neu{border-left:4px solid var(--neu)}
+  .oben{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--mute);margin-bottom:4px}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:6px;margin-right:6px}
+  .badge.neu{background:var(--neu);color:#fff}
+  .haupt{font-size:1.12rem;font-weight:650;margin:2px 0}
+  .preis{font-size:.95rem}
+  .preis b{color:var(--acc)}
+  .ort{margin:6px 0 2px}
+  .text{color:var(--mute);font-size:.88rem;font-style:italic;margin:2px 0}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+  .tag{font-size:.76rem;padding:3px 8px;border-radius:999px;background:var(--acc-soft);color:var(--ink)}
+  .tag.gut{color:var(--ok)} .tag.schlecht{color:var(--bad)} .tag.unklar{color:var(--warn)}
+  .aktionen{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  a.los{background:var(--acc);color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:10px 14px;display:inline-block}
+  a.neben{font-size:.85rem;color:var(--acc)}
+  .leer{text-align:center;color:var(--mute);padding:40px 10px}
+  h2{font-size:1rem;margin:26px 2px 8px}
+  .quellen{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:4px 14px}
+  .quelle{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+  .quelle:last-child{border-bottom:0}
+  .quelle .fehler{color:var(--bad);font-size:.8rem}
+  .quelle > span{white-space:nowrap}
+  .links a{display:inline-block;margin:4px 10px 4px 0;color:var(--acc)}
+  .fuss{font-size:.82rem;color:var(--mute);margin-top:18px}
+  .fuss a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wohnungs<span>radar</span></h1>
+    <div class="stand" id="stand">lädt …</div>
+  </header>
+
+  <details class="filter" id="filterbox">
+    <summary>Filter <span class="kurz" id="kurz"></span></summary>
+    <div class="felder">
+      <label>Zimmer ab<input id="f-zimmer" type="number" inputmode="decimal" min="0" step="0.5"></label>
+      <label>Fläche ab (m²)<input id="f-flaeche" type="number" inputmode="numeric" min="0" step="1"></label>
+      <label>max. €/m² warm<input id="f-qm" type="number" inputmode="decimal" min="0" step="0.5"></label>
+      <label>max. Warmmiete (€)<input id="f-warm" type="number" inputmode="numeric" min="0" step="50" placeholder="egal"></label>
+      <label>WBS
+        <select id="f-wbs">
+          <option value="ohne">ohne WBS-Pflicht</option>
+          <option value="sicher">nur „kein WBS nötig“ (sicher)</option>
+          <option value="alle">alle</option>
+        </select>
+      </label>
+      <label>Sortierung
+        <select id="f-sort">
+          <option value="neu">neueste zuerst</option>
+          <option value="qm">€/m² aufsteigend</option>
+          <option value="warm">Warmmiete aufsteigend</option>
+          <option value="gross">größte zuerst</option>
+        </select>
+      </label>
+      <label class="breit">Ort, Straße oder Bezirk<input id="f-text" type="search" placeholder="z. B. Pankow, Spandau, 10437"></label>
+      <div class="breit"><div style="font-size:.8rem;color:var(--mute);margin-bottom:6px">Gesellschaften (keine Auswahl = alle)</div><div class="chips" id="f-firmen"></div></div>
+      <label class="check breit"><input id="f-neu" type="checkbox"> nur neue seit meinem letzten Besuch</label>
+      <div class="knoepfe">
+        <button class="leise" id="zuruecksetzen" type="button">Auf Push-Filter zurücksetzen</button>
+      </div>
+    </div>
+  </details>
+
+  <div class="zaehler" id="zaehler"></div>
+  <main id="liste"></main>
+
+  <h2>Quellen</h2>
+  <div class="quellen" id="quellen"></div>
+
+  <h2>Weitere Portale (selbst ansehen)</h2>
+  <div class="links" id="links"></div>
+
+  <p class="fuss" id="fuss"></p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var DATA = null;
+  var SPEICHER = "wohnungsradar-filter-v1";
+  var BESUCH = "wohnungsradar-letzter-besuch";
+  var $ = function(id){ return document.getElementById(id); };
+  var nf0 = new Intl.NumberFormat("de-DE", {maximumFractionDigits: 0});
+  var nf1 = new Intl.NumberFormat("de-DE", {maximumFractionDigits: 1});
+  var nf2 = new Intl.NumberFormat("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function lies(key){ try { return localStorage.getItem(key); } catch(e){ return null; } }
+  function schreib(key, val){ try { localStorage.setItem(key, val); } catch(e){} }
+  function sitzung(key, val){
+    try { if (val === undefined) return sessionStorage.getItem(key); sessionStorage.setItem(key, val); } catch(e){ return null; }
+  }
+  function seit(iso){
+    var d = (Date.now() - new Date(iso).getTime()) / 60000;
+    if (!isFinite(d)) return "";
+    if (d < 1) return "gerade eben";
+    if (d < 60) return "vor " + Math.round(d) + " Min.";
+    if (d < 60*24) return "vor " + Math.round(d/60) + " Std.";
+    var t = Math.round(d/60/24); return "vor " + t + (t === 1 ? " Tag" : " Tagen");
+  }
+
+  // Letzter Besuch: Wert vom Seitenstart dieser Sitzung festhalten, dann aktualisieren
+  var vorherBesuch = sitzung(BESUCH);
+  if (vorherBesuch === null || vorherBesuch === undefined) {
+    vorherBesuch = lies(BESUCH) || "";
+    sitzung(BESUCH, vorherBesuch);
+  }
+  schreib(BESUCH, new Date().toISOString());
+
+  var filter = {};
+  function standardFilter(){
+    var p = (DATA && DATA.push_filter) || {};
+    return { zimmer: p.min_zimmer || "", flaeche: p.min_flaeche || "", qm: p.max_qm_preis_warm || "",
+             warm: p.max_warmmiete || "", wbs: p.wbs_erlaubt ? "alle" : (p.wbs_unklar_zeigen === false ? "sicher" : "ohne"),
+             sort: "neu", text: "", firmen: [], neu: false };
+  }
+  function ladeFilter(){
+    var f = standardFilter();
+    try { var s = JSON.parse(lies(SPEICHER) || "null"); if (s) for (var k in f) if (k in s) f[k] = s[k]; } catch(e){}
+    filter = f;
+  }
+  function filterInsFormular(){
+    $("f-zimmer").value = filter.zimmer; $("f-flaeche").value = filter.flaeche; $("f-qm").value = filter.qm;
+    $("f-warm").value = filter.warm; $("f-wbs").value = filter.wbs; $("f-sort").value = filter.sort;
+    $("f-text").value = filter.text; $("f-neu").checked = !!filter.neu;
+    Array.prototype.forEach.call($("f-firmen").children, function(b){
+      b.setAttribute("aria-pressed", filter.firmen.indexOf(b.dataset.firma) >= 0 ? "true" : "false");
+    });
+  }
+  function formularLesen(){
+    filter.zimmer = $("f-zimmer").value; filter.flaeche = $("f-flaeche").value; filter.qm = $("f-qm").value;
+    filter.warm = $("f-warm").value; filter.wbs = $("f-wbs").value; filter.sort = $("f-sort").value;
+    filter.text = $("f-text").value; filter.neu = $("f-neu").checked;
+    schreib(SPEICHER, JSON.stringify(filter));
+    zeichnen();
+  }
+  function num(v){ var n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
+
+  var neuGrenze = vorherBesuch || new Date(Date.now() - 864e5).toISOString();
+  function istNeu(w){ return !!w.erstmals && w.erstmals > neuGrenze; }
+
+  function passt(w){
+    var z = num(filter.zimmer), f = num(filter.flaeche), q = num(filter.qm), m = num(filter.warm);
+    if (z !== null && (w.zimmer || 0) < z) return false;
+    if (f !== null && (w.flaeche || 0) < f) return false;
+    if (q !== null && (w.qm_preis == null || w.qm_preis > q)) return false;
+    if (m !== null && (w.warm == null || w.warm > m)) return false;
+    if (filter.wbs === "ohne" && w.wbs === true) return false;
+    if (filter.wbs === "sicher" && w.wbs !== false) return false;
+    if (filter.firmen.length && filter.firmen.indexOf(w.gesellschaft || "Sonstige") < 0) return false;
+    if (filter.neu && !istNeu(w)) return false;
+    if (filter.text) {
+      var t = (w.adresse + " " + (w.bezirk || "") + " " + (w.plz || "") + " " + (w.titel || "")).toLowerCase();
+      var teile = filter.text.toLowerCase().split(/[,;]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+      if (teile.length && !teile.some(function(s){ return t.indexOf(s) >= 0; })) return false;
+    }
+    return true;
+  }
+
+  function sortieren(a, b){
+    var x;
+    if (filter.sort === "qm") { x = (a.qm_preis || 1e9) - (b.qm_preis || 1e9); if (x) return x; }
+    if (filter.sort === "warm") { x = (a.warm || 1e9) - (b.warm || 1e9); if (x) return x; }
+    if (filter.sort === "gross") { x = (b.flaeche || 0) - (a.flaeche || 0); if (x) return x; }
+    return (b.erstmals || "").localeCompare(a.erstmals || "");
+  }
+
+  function karte(w){
+    var neu = istNeu(w);
+    var miete = w.warm != null ? nf0.format(w.warm) + " €" : "Miete ?";
+    var art = w.miete_unklar ? " (warm/kalt?)" : (w.warm_geschaetzt ? " warm (geschätzt)" : " warm");
+    var tags = [];
+    if (w.wbs === false) tags.push('<span class="tag gut">kein WBS nötig</span>');
+    else if (w.wbs === true) tags.push('<span class="tag schlecht">WBS nötig</span>');
+    else tags.push('<span class="tag unklar">WBS unklar</span>');
+    if (w.frei_ab) tags.push('<span class="tag">frei ab ' + esc(w.frei_ab) + '</span>');
+    if (w.kalt != null && !w.warm_geschaetzt) tags.push('<span class="tag">kalt ' + nf0.format(w.kalt) + ' €</span>');
+    var weitere = (w.links || []).map(function(l){
+      return '<a class="neben" href="' + esc(l.url) + '" target="_blank" rel="noopener">auch bei ' + esc(l.name) + '</a>';
+    }).join(" ");
+    var ort = [w.adresse, w.bezirk].filter(Boolean).join(" · ");
+    return '<article class="karte' + (neu ? ' ist-neu' : '') + '">' +
+      '<div class="oben"><span>' + (neu ? '<span class="badge neu">neu</span>' : '') + esc(w.gesellschaft || w.quelle) + '</span>' +
+      '<span title="' + esc(w.erstmals) + '">entdeckt ' + esc(seit(w.erstmals)) + '</span></div>' +
+      '<div class="haupt">' + nf1.format(w.zimmer || 0) + ' Zimmer · ' + nf1.format(w.flaeche || 0) + ' m²</div>' +
+      '<div class="preis"><b>' + miete + '</b>' + art + (w.qm_preis ? ' · ' + nf2.format(w.qm_preis) + ' €/m²' : '') + '</div>' +
+      (ort ? '<div class="ort">' + esc(ort) + '</div>' : '') +
+      (w.titel ? '<div class="text">' + esc(w.titel) + '</div>' : '') +
+      '<div class="tags">' + tags.join("") + '</div>' +
+      '<div class="aktionen"><a class="los" href="' + esc(w.url) + '" target="_blank" rel="noopener">Anzeige öffnen</a>' + weitere + '</div>' +
+      '</article>';
+  }
+
+  function kurzText(){
+    var t = [];
+    if (num(filter.zimmer) !== null) t.push("ab " + filter.zimmer + " Zi");
+    if (num(filter.flaeche) !== null) t.push("ab " + filter.flaeche + " m²");
+    if (num(filter.qm) !== null) t.push("≤ " + filter.qm + " €/m²");
+    if (num(filter.warm) !== null) t.push("≤ " + filter.warm + " €");
+    if (filter.wbs !== "alle") t.push("ohne WBS");
+    return t.join(" · ");
+  }
+
+  function zeichnen(){
+    if (!DATA) return;
+    var alle = DATA.wohnungen || [];
+    var treffer = alle.filter(passt).sort(sortieren);
+    var neu = treffer.filter(istNeu).length;
+    $("kurz").textContent = kurzText();
+    $("zaehler").innerHTML = "<b>" + treffer.length + "</b> von " + alle.length + " Wohnungen passen" +
+      (neu ? " · <b style='color:var(--neu)'>" + neu + " neu</b>" : "");
+    $("liste").innerHTML = treffer.length ? treffer.map(karte).join("") :
+      '<div class="leer">Gerade passt nichts zu deinem Filter.<br>Neue Angebote kommen laufend dazu.</div>';
+  }
+
+  function quellenZeichnen(){
+    $("quellen").innerHTML = (DATA.quellen || []).map(function(q){
+      var rechts = q.ok ? '<span style="color:var(--ok)">✓ ' + q.anzahl + '</span>' :
+        '<span style="color:var(--bad)">✗ Fehler</span>';
+      var info = q.ok ? (q.zuletzt_ok ? "geprüft " + seit(q.zuletzt_ok) : "") :
+        '<div class="fehler">' + esc(q.fehler) + (q.zuletzt_ok ? " · zuletzt ok " + esc(seit(q.zuletzt_ok)) : " · noch nie erfolgreich") + '</div>';
+      return '<div class="quelle"><div>' + esc(q.name) + (q.experimentell ? ' <small style="color:var(--mute)">(experimentell)</small>' : '') +
+        '<div style="color:var(--mute);font-size:.78rem">' + info + '</div></div>' + rechts + '</div>';
+    }).join("");
+    $("links").innerHTML = (DATA.nur_als_link || []).map(function(l){
+      return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + ' ↗</a>';
+    }).join("") || '<span style="color:var(--mute)">–</span>';
+    var repo = DATA.repo || "";
+    $("fuss").innerHTML = repo ?
+      'Push-Filter für Telegram ändern: <a href="https://github.com/' + esc(repo) + '/edit/main/config.json" target="_blank" rel="noopener">config.json bearbeiten</a> · ' +
+      '<a href="https://github.com/' + esc(repo) + '/actions" target="_blank" rel="noopener">Läufe ansehen</a>' : "";
+  }
+
+  function standZeichnen(){
+    var el = $("stand");
+    var alter = (Date.now() - new Date(DATA.aktualisiert).getTime()) / 60000;
+    el.textContent = "geprüft " + seit(DATA.aktualisiert);
+    el.className = "stand" + (alter > 90 ? " alt" : "");
+    if (alter > 90) el.textContent += " ⚠";
+  }
+
+  function firmenChips(){
+    var namen = {};
+    (DATA.wohnungen || []).forEach(function(w){ namen[w.gesellschaft || "Sonstige"] = 1; });
+    $("f-firmen").innerHTML = Object.keys(namen).sort(function(a, b){ return a.localeCompare(b, "de"); }).map(function(n){
+      return '<button type="button" class="chip" aria-pressed="false" data-firma="' + esc(n) + '">' + esc(n) + '</button>';
+    }).join("");
+  }
+
+  function verbinden(){
+    ["f-zimmer","f-flaeche","f-qm","f-warm","f-text"].forEach(function(id){ $(id).addEventListener("input", formularLesen); });
+    ["f-wbs","f-sort","f-neu"].forEach(function(id){ $(id).addEventListener("change", formularLesen); });
+    $("f-firmen").addEventListener("click", function(e){
+      var b = e.target.closest(".chip"); if (!b) return;
+      var n = b.dataset.firma, i = filter.firmen.indexOf(n);
+      if (i >= 0) filter.firmen.splice(i, 1); else filter.firmen.push(n);
+      b.setAttribute("aria-pressed", i >= 0 ? "false" : "true");
+      schreib(SPEICHER, JSON.stringify(filter)); zeichnen();
+    });
+    $("zuruecksetzen").addEventListener("click", function(){
+      filter = standardFilter(); schreib(SPEICHER, JSON.stringify(filter)); filterInsFormular(); zeichnen();
+    });
+  }
+
+  fetch("data.json?t=" + Date.now(), {cache: "no-store"})
+    .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(d){
+      DATA = d;
+      ladeFilter(); firmenChips(); filterInsFormular(); verbinden();
+      standZeichnen(); quellenZeichnen(); zeichnen();
+      setInterval(standZeichnen, 60000);
+    })
+    .catch(function(e){
+      $("stand").textContent = "";
+      $("liste").innerHTML = '<div class="leer">Noch keine Daten vorhanden.<br>Der erste Suchlauf dauert ein paar Minuten.<br><small>(' + esc(e.message) + ')</small></div>';
+    });
+})();
+</script>
+</body>
+</html>

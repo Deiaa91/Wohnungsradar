@@ -1,0 +1,4 @@
+state/
+docs/data.json
+__pycache__/
+*.tmp

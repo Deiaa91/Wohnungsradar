@@ -1,0 +1,42 @@
+{
+ "_hinweis": "Hier stellst du ein, wofür du Push-Nachrichten bekommst. Die Filter auf der Webseite stellst du direkt auf der Seite ein.",
+ "push": {
+  "aktiv": true,
+  "min_zimmer": 3,
+  "min_flaeche": 75,
+  "max_qm_preis_warm": 13,
+  "max_warmmiete": null,
+  "wbs_erlaubt": false,
+  "wbs_unklar_zeigen": true,
+  "max_nachrichten_pro_lauf": 8
+ },
+ "_hinweis_push": "wbs_erlaubt=false: Wohnungen, die einen WBS verlangen, werden ignoriert. wbs_unklar_zeigen=true: Wohnungen ohne WBS-Angabe trotzdem melden. max_warmmiete=null heißt: egal.",
+
+ "nebenkosten_schaetzung_pro_qm": 3.0,
+ "_hinweis_nebenkosten": "Manche Anbieter (Vonovia, Deutsche Wohnen, GCP) nennen nur die Kaltmiete. Dann wird warm = kalt + diese Euro pro m² geschätzt.",
+
+ "vollsuche_alle_stunden": 6,
+ "max_alter_tage": 21,
+
+ "quellen": [
+  {"id": "inberlinwohnen", "name": "inberlinwohnen.de (alle Landeseigenen)", "aktiv": true},
+  {"id": "howoge", "name": "HOWOGE", "aktiv": true},
+  {"id": "stadtundland", "name": "STADT UND LAND", "aktiv": true},
+  {"id": "wbm", "name": "WBM", "aktiv": true},
+  {"id": "vonovia", "name": "Vonovia", "aktiv": true},
+  {"id": "deutschewohnen", "name": "Deutsche Wohnen", "aktiv": true},
+  {"id": "adler", "typ": "karten", "name": "Adler Group", "aktiv": true,
+   "url": "https://www.adler-group.com/suche/wohnung", "link_enthaelt": "expose"},
+  {"id": "gcp", "typ": "karten", "name": "Grand City Properties", "aktiv": true, "miete": "kalt",
+   "url": "https://www.grandcityproperty.de/wohnungssuche?city=Berlin&cityField=Berlin&type=&price=&rooms=&size=&radius=100000&cityText=Berlin",
+   "link_enthaelt": "/mieten/wohnungssuche/"}
+ ],
+ "_hinweis_quellen": "Eigene Suchseiten kannst du mit \"typ\": \"karten\" ergänzen: id, name, url (deine Suche) und link_enthaelt (ein Stück, das in jedem Anzeigen-Link vorkommt). Das klappt nur bei Seiten, die ihre Angebote direkt im HTML zeigen. \"miete\" kann \"kalt\", \"warm\" oder \"unbekannt\" sein.",
+
+ "nur_als_link": [
+  {"name": "Heimstaden", "url": "https://heimstaden.de/"},
+  {"name": "Covivio", "url": "https://www.covivio.immo/"},
+  {"name": "degewo direkt", "url": "https://www.degewo.de/immosuche"},
+  {"name": "Gewobag direkt", "url": "https://www.gewobag.de/fuer-mietinteressentinnen/mietangebote/"}
+ ]
+}
