@@ -7,6 +7,7 @@ Telegram braucht zwei GitHub-Secrets:
 """
 import html
 import os
+from urllib.parse import quote_plus
 
 import requests
 
@@ -73,7 +74,17 @@ def telegram_chats_anzeigen():
         pass
 
 
-def telegram(text_html, url=None, knopf="Anzeige öffnen", zustand=None):
+def maps_link(adresse):
+    """Google-Maps-Link zur Adresse (oder None, wenn keine Adresse bekannt ist)."""
+    adresse = (adresse or "").strip().strip(",")
+    if not adresse:
+        return None
+    if "berlin" not in adresse.lower():
+        adresse += ", Berlin"
+    return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(adresse)
+
+
+def telegram(text_html, url=None, knopf="Anzeige öffnen", zustand=None, extra=None):
     token = os.environ.get("TELEGRAM_TOKEN", "").strip()
     if not token:
         return False
@@ -81,8 +92,10 @@ def telegram(text_html, url=None, knopf="Anzeige öffnen", zustand=None):
     if not ids:
         return False
     daten = {"text": text_html, "parse_mode": "HTML", "disable_web_page_preview": False}
-    if url:
-        daten["reply_markup"] = {"inline_keyboard": [[{"text": knopf, "url": url}]]}
+    reihe = [{"text": knopf, "url": url}] if url else []
+    reihe += [{"text": t, "url": u} for t, u in (extra or []) if u]
+    if reihe:
+        daten["reply_markup"] = {"inline_keyboard": [reihe]}
     erfolg = False
     for chat_id in ids:  # mehrere IDs mit Komma trennen, z. B. "123,-100456"
         try:
@@ -151,6 +164,7 @@ def wohnung_melden(w, zustand=None):
         zeilen.append(f"<i>{e(w['titel'][:150])}</i>")
     if w.get("url"):
         zeilen.append(f'\n🔗 <a href="{e(w["url"], quote=True)}">Zum Angebot</a>\n{e(w["url"])}')
-    ok1 = telegram("\n".join(zeilen), w.get("url"), "Anzeige öffnen", zustand)
+    karte = maps_link(w.get("adresse"))
+    ok1 = telegram("\n".join(zeilen), w.get("url"), "Anzeige öffnen", zustand, [("📍 Google Maps", karte)])
     ok2 = ntfy(kopf.replace("🏠 ", ""), "\n".join(z for z in (ort, w.get("titel", "")) if z), w.get("url"))
     return ok1 or ok2

@@ -58,6 +58,7 @@
   .aktionen{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   a.los{background:var(--acc);color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:10px 14px;display:inline-block}
   a.neben{font-size:.85rem;color:var(--acc)}
+  a.zweit{border:1.5px solid var(--acc);color:var(--acc);text-decoration:none;font-weight:600;border-radius:10px;padding:9px 13px;display:inline-block}
   .leer{text-align:center;color:var(--mute);padding:40px 10px}
   h2{font-size:1rem;margin:26px 2px 8px}
   .quellen{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:4px 14px}
@@ -231,6 +232,11 @@
       return '<a class="neben" href="' + esc(l.url) + '" target="_blank" rel="noopener">auch bei ' + esc(l.name) + '</a>';
     }).join(" ");
     var ort = [w.adresse, w.bezirk].filter(Boolean).join(" · ");
+    var maps = "";
+    if (w.adresse) {
+      var q = w.adresse + (/berlin/i.test(w.adresse) ? "" : ", Berlin");
+      maps = '<a class="zweit" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">📍 Karte</a>';
+    }
     return '<article class="karte' + (neu ? ' ist-neu' : '') + '">' +
       '<div class="oben"><span>' + (neu ? '<span class="badge neu">neu</span>' : '') + esc(w.gesellschaft || w.quelle) + '</span>' +
       '<span title="' + esc(w.erstmals) + '">entdeckt ' + esc(seit(w.erstmals)) + '</span></div>' +
@@ -239,7 +245,7 @@
       (ort ? '<div class="ort">' + esc(ort) + '</div>' : '') +
       (w.titel ? '<div class="text">' + esc(w.titel) + '</div>' : '') +
       '<div class="tags">' + tags.join("") + '</div>' +
-      '<div class="aktionen"><a class="los" href="' + esc(w.url) + '" target="_blank" rel="noopener">Anzeige öffnen</a>' + weitere + '</div>' +
+      '<div class="aktionen"><a class="los" href="' + esc(w.url) + '" target="_blank" rel="noopener">Anzeige öffnen</a>' + maps + weitere + '</div>' +
       '</article>';
   }
 
