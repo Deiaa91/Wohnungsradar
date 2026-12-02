@@ -196,12 +196,13 @@ def main():
                 for w in rest:
                     gesendet[w["schluessel"]] = t
             print(f"Push: {zugestellt} einzeln zugestellt, {len(rest)} zusammengefasst")
-        if not zustand.get("willkommen_gesendet"):
+        ziel = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or zustand.get("telegram_chat_id", "")
+        if zustand.get("willkommen_an") != ziel:
             if nachricht("Wohnungsradar ist aktiv ✅",
                          ("Gerade passt 1 Wohnung" if len(passend) == 1 else f"Gerade passen {len(passend)} Wohnungen")
                          + " zu deinem Filter. Ab jetzt bekommst du jede neue passende Wohnung hier als Nachricht – mit Link zum Angebot.",
                          seite, "Alle Angebote ansehen", zustand):
-                zustand["willkommen_gesendet"] = True
+                zustand["willkommen_an"] = ziel
     grenze = t0 - timedelta(days=120)
     zustand["gesendet"] = {k: v for k, v in gesendet.items() if (lies_iso(v) or t0) > grenze}
 
