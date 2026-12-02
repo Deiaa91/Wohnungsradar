@@ -202,7 +202,7 @@ def main():
                          ("Gerade passt 1 Wohnung" if len(passend) == 1 else f"Gerade passen {len(passend)} Wohnungen")
                          + " zu deinem Filter. Ab jetzt bekommst du jede neue passende Wohnung hier als Nachricht – mit Link zum Angebot.",
                          seite, "Alle Angebote ansehen", zustand):
-                zustand["willkommen_an"] = ziel
+                zustand["willkommen_an"] = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or zustand.get("telegram_chat_id", "")
     grenze = t0 - timedelta(days=120)
     zustand["gesendet"] = {k: v for k, v in gesendet.items() if (lies_iso(v) or t0) > grenze}
 
