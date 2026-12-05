@@ -2,7 +2,7 @@ name: Wohnungsradar
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # alle 10 Minuten (GitHub startet manchmal etwas später)
+    - cron: "5-59/10 * * * *"   # alle 10 Minuten (GitHub startet manchmal etwas später)
   workflow_dispatch:          # Knopf "Run workflow" zum Sofort-Start
     inputs:
       alle_senden:
