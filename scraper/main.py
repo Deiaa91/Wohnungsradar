@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hilfen import adress_schluessel  # noqa: E402
 from push import kanal_vorhanden, nachricht, telegram_chats_anzeigen, wohnung_melden  # noqa: E402
 from quellen import TYPEN  # noqa: E402
+from wege import berechne as wege_berechnen  # noqa: E402
 
 WURZEL = Path(__file__).resolve().parent.parent
 CONFIG = WURZEL / "config.json"
@@ -96,6 +97,9 @@ def passt(w, f):
         return False
     if f.get("max_qm_preis_warm"):
         if w.get("qm_preis") is None or w["qm_preis"] > f["max_qm_preis_warm"]:
+            return False
+    if f.get("max_oepnv_minuten") and w.get("wege"):
+        if all(x.get("oepnv") and x["oepnv"] > f["max_oepnv_minuten"] for x in w["wege"]):
             return False
     if f.get("max_warmmiete"):
         if w.get("warm") is None or w["warm"] > f["max_warmmiete"]:
@@ -201,6 +205,19 @@ def main():
         w["ausgeschlossen"] = ist_ausgeschlossen(w, regeln)
     wohnungen.sort(key=lambda w: w["erstmals"], reverse=True)
 
+    # 2b) Fahrzeiten zu den Zielen (zuerst für neue passende Wohnungen) -----------
+    pf_vorab = cfg.get("push", {})
+    gesendet_vorab = zustand.get("gesendet", {})
+    reihenfolge = sorted(
+        (w for w in wohnungen if not w.get("ausgeschlossen")),
+        key=lambda w: (not passt(w, pf_vorab), w["schluessel"] in gesendet_vorab),
+    )  # stabil sortiert: innerhalb der Gruppen bleibt "neueste zuerst"
+    try:
+        n = wege_berechnen(reihenfolge, cfg, zustand, t)
+        print(f"Fahrzeiten: {n} Adressen neu berechnet")
+    except Exception as e:  # Fahrzeiten sind ein Extra – nie den Lauf abbrechen
+        print(f"Fahrzeiten übersprungen: {e}")
+
     # 3) Push-Nachrichten --------------------------------------------------------
     telegram_chats_anzeigen()
     pf = cfg.get("push", {})
@@ -265,12 +282,14 @@ def main():
                        "hinweis": zq.get("hinweis", ""), "experimentell": q.get("typ") == "karten"})
     felder = ("schluessel", "quelle", "gesellschaft", "titel", "adresse", "bezirk", "plz", "zimmer",
               "flaeche", "warm", "kalt", "warm_geschaetzt", "miete_unklar", "qm_preis", "wbs", "url",
-              "links", "quellen", "frei_ab", "eingestellt", "erstmals", "ausgeschlossen")
+              "links", "quellen", "frei_ab", "eingestellt", "erstmals", "ausgeschlossen", "wege")
     speichere(DATEN, {
         "aktualisiert": t,
         "repo": repo,
         "push_filter": pf,
         "bezirke_ausschliessen": cfg.get("bezirke_ausschliessen", []),
+        "ziele": [{"name": z.get("name"), "adresse": z.get("adresse")} for z in cfg.get("ziele", [])],
+        "abfahrt_uhrzeit": cfg.get("abfahrt_uhrzeit", "07:30"),
         "quellen": status,
         "nur_als_link": cfg.get("nur_als_link", []),
         "wohnungen": [{k: w.get(k) for k in felder} for w in wohnungen],

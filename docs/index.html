@@ -51,6 +51,7 @@
   .preis{font-size:.95rem}
   .preis b{color:var(--acc)}
   .ort{margin:6px 0 2px}
+  .wege{font-size:.92rem;margin:4px 0 2px}
   .text{color:var(--mute);font-size:.88rem;font-style:italic;margin:2px 0}
   .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
   .tag{font-size:.76rem;padding:3px 8px;border-radius:999px;background:var(--acc-soft);color:var(--ink)}
@@ -85,6 +86,7 @@
       <label>Fläche ab (m²)<input id="f-flaeche" type="number" inputmode="numeric" min="0" step="1"></label>
       <label>max. €/m² warm<input id="f-qm" type="number" inputmode="decimal" min="0" step="0.5"></label>
       <label>max. Warmmiete (€)<input id="f-warm" type="number" inputmode="numeric" min="0" step="50" placeholder="egal"></label>
+      <label id="f-oepnv-label" hidden>max. Min. Bus &amp; Bahn<input id="f-oepnv" type="number" inputmode="numeric" min="0" step="5" placeholder="egal"></label>
       <label>WBS
         <select id="f-wbs">
           <option value="ohne">ohne WBS-Pflicht</option>
@@ -98,6 +100,7 @@
           <option value="qm">€/m² aufsteigend</option>
           <option value="warm">Warmmiete aufsteigend</option>
           <option value="gross">größte zuerst</option>
+          <option value="fahrt">kürzeste Fahrzeit (Bus &amp; Bahn)</option>
         </select>
       </label>
       <label class="breit">Ort, Straße oder Bezirk<input id="f-text" type="search" placeholder="z. B. Pankow, Spandau, 10437"></label>
@@ -162,7 +165,7 @@
     var p = (DATA && DATA.push_filter) || {};
     return { zimmer: p.min_zimmer || "", flaeche: p.min_flaeche || "", qm: p.max_qm_preis_warm || "",
              warm: p.max_warmmiete || "", wbs: p.wbs_erlaubt ? "alle" : (p.wbs_unklar_zeigen === false ? "sicher" : "ohne"),
-             sort: "neu", text: "", firmen: [], neu: false, ausgeschlossen: false };
+             sort: "neu", text: "", firmen: [], neu: false, ausgeschlossen: false, oepnv: p.max_oepnv_minuten || "" };
   }
   function ladeFilter(){
     var f = standardFilter();
@@ -174,6 +177,7 @@
     $("f-warm").value = filter.warm; $("f-wbs").value = filter.wbs; $("f-sort").value = filter.sort;
     $("f-text").value = filter.text; $("f-neu").checked = !!filter.neu;
     $("f-ausgeschlossen").checked = !!filter.ausgeschlossen;
+    $("f-oepnv").value = filter.oepnv;
     Array.prototype.forEach.call($("f-firmen").children, function(b){
       b.setAttribute("aria-pressed", filter.firmen.indexOf(b.dataset.firma) >= 0 ? "true" : "false");
     });
@@ -183,6 +187,7 @@
     filter.warm = $("f-warm").value; filter.wbs = $("f-wbs").value; filter.sort = $("f-sort").value;
     filter.text = $("f-text").value; filter.neu = $("f-neu").checked;
     filter.ausgeschlossen = $("f-ausgeschlossen").checked;
+    filter.oepnv = $("f-oepnv").value;
     schreib(SPEICHER, JSON.stringify(filter));
     zeichnen();
   }
@@ -198,6 +203,8 @@
     if (f !== null && (w.flaeche || 0) < f) return false;
     if (q !== null && (w.qm_preis == null || w.qm_preis > q)) return false;
     if (m !== null && (w.warm == null || w.warm > m)) return false;
+    var o = num(filter.oepnv);
+    if (o !== null && (w.wege || []).length && !w.wege.some(function(x){ return x.oepnv != null && x.oepnv <= o; })) return false;
     if (filter.wbs === "ohne" && w.wbs === true) return false;
     if (filter.wbs === "sicher" && w.wbs !== false) return false;
     if (filter.firmen.length && filter.firmen.indexOf(w.gesellschaft || "Sonstige") < 0) return false;
@@ -210,11 +217,15 @@
     return true;
   }
 
+  function minFahrt(w){
+    var m = 1e9; (w.wege || []).forEach(function(x){ if (x.oepnv != null && x.oepnv < m) m = x.oepnv; }); return m;
+  }
   function sortieren(a, b){
     var x;
     if (filter.sort === "qm") { x = (a.qm_preis || 1e9) - (b.qm_preis || 1e9); if (x) return x; }
     if (filter.sort === "warm") { x = (a.warm || 1e9) - (b.warm || 1e9); if (x) return x; }
     if (filter.sort === "gross") { x = (b.flaeche || 0) - (a.flaeche || 0); if (x) return x; }
+    if (filter.sort === "fahrt") { x = minFahrt(a) - minFahrt(b); if (x) return x; }
     return (b.erstmals || "").localeCompare(a.erstmals || "");
   }
 
@@ -232,6 +243,18 @@
       return '<a class="neben" href="' + esc(l.url) + '" target="_blank" rel="noopener">auch bei ' + esc(l.name) + '</a>';
     }).join(" ");
     var ort = [w.adresse, w.bezirk].filter(Boolean).join(" · ");
+    var wege = (w.wege || []).map(function(x){
+      var t = [];
+      if (x.oepnv != null) t.push("🚆 <b>" + x.oepnv + " Min.</b>" + (x.umstiege === 0 ? " direkt" : (x.umstiege ? " · " + x.umstiege + "× umst." : "")));
+      if (x.auto != null) t.push("🚗 <b>" + x.auto + " Min.</b>");
+      return t.length ? '<div class="wege">' + t.join(" &nbsp; ") + ' <span style="color:var(--mute)">bis ' + esc(x.ziel) + '</span></div>' : "";
+    }).join("");
+    var route = "";
+    if (w.adresse && (w.wege || []).length && w.wege[0].ziel_adresse) {
+      var von = w.adresse + (/berlin/i.test(w.adresse) ? "" : ", Berlin");
+      route = '<a class="zweit" href="https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(von) +
+        '&destination=' + encodeURIComponent(w.wege[0].ziel_adresse) + '&travelmode=transit" target="_blank" rel="noopener">🧭 Route</a>';
+    }
     var maps = "";
     if (w.adresse) {
       var q = w.adresse + (/berlin/i.test(w.adresse) ? "" : ", Berlin");
@@ -242,10 +265,10 @@
       '<span title="' + esc(w.erstmals) + '">entdeckt ' + esc(seit(w.erstmals)) + '</span></div>' +
       '<div class="haupt">' + nf1.format(w.zimmer || 0) + ' Zimmer · ' + nf1.format(w.flaeche || 0) + ' m²</div>' +
       '<div class="preis"><b>' + miete + '</b>' + art + (w.qm_preis ? ' · ' + nf2.format(w.qm_preis) + ' €/m²' : '') + '</div>' +
-      (ort ? '<div class="ort">' + esc(ort) + '</div>' : '') +
+      (ort ? '<div class="ort">' + esc(ort) + '</div>' : '') + wege +
       (w.titel ? '<div class="text">' + esc(w.titel) + '</div>' : '') +
       '<div class="tags">' + tags.join("") + '</div>' +
-      '<div class="aktionen"><a class="los" href="' + esc(w.url) + '" target="_blank" rel="noopener">Anzeige öffnen</a>' + maps + weitere + '</div>' +
+      '<div class="aktionen"><a class="los" href="' + esc(w.url) + '" target="_blank" rel="noopener">Anzeige öffnen</a>' + maps + route + weitere + '</div>' +
       '</article>';
   }
 
@@ -255,6 +278,7 @@
     if (num(filter.flaeche) !== null) t.push("ab " + filter.flaeche + " m²");
     if (num(filter.qm) !== null) t.push("≤ " + filter.qm + " €/m²");
     if (num(filter.warm) !== null) t.push("≤ " + filter.warm + " €");
+    if (num(filter.oepnv) !== null) t.push("≤ " + filter.oepnv + " Min. Bahn");
     if (filter.wbs !== "alle") t.push("ohne WBS");
     if (!filter.ausgeschlossen && DATA && (DATA.bezirke_ausschliessen || []).length) t.push("ohne " + DATA.bezirke_ausschliessen.join(", "));
     return t.join(" · ");
@@ -307,7 +331,7 @@
   }
 
   function verbinden(){
-    ["f-zimmer","f-flaeche","f-qm","f-warm","f-text"].forEach(function(id){ $(id).addEventListener("input", formularLesen); });
+    ["f-zimmer","f-flaeche","f-qm","f-warm","f-text","f-oepnv"].forEach(function(id){ $(id).addEventListener("input", formularLesen); });
     ["f-wbs","f-sort","f-neu","f-ausgeschlossen"].forEach(function(id){ $(id).addEventListener("change", formularLesen); });
     $("f-firmen").addEventListener("click", function(e){
       var b = e.target.closest(".chip"); if (!b) return;
@@ -325,6 +349,7 @@
     .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function(d){
       DATA = d;
+      if ((d.ziele || []).length) $("f-oepnv-label").hidden = false;
       if ((d.bezirke_ausschliessen || []).length) {
         $("ausschluss-zeile").hidden = false;
         $("ausschluss-namen").textContent = "(" + d.bezirke_ausschliessen.join(", ") + ")";

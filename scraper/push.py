@@ -84,6 +84,30 @@ def maps_link(adresse):
     return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(adresse)
 
 
+def route_link(von, nach):
+    if not von or not nach:
+        return None
+    if "berlin" not in von.lower():
+        von += ", Berlin"
+    return ("https://www.google.com/maps/dir/?api=1&origin=" + quote_plus(von)
+            + "&destination=" + quote_plus(nach) + "&travelmode=transit")
+
+
+def wege_text(w):
+    """z. B. '🚆 38 Min. (1× umsteigen) · 🚗 22 Min. bis Körnerpark'"""
+    zeilen = []
+    for x in w.get("wege") or []:
+        teile = []
+        if x.get("oepnv") is not None:
+            u = x.get("umstiege")
+            teile.append(f"🚆 {x['oepnv']} Min." + (" (direkt)" if u == 0 else f" ({u}× umsteigen)" if u else ""))
+        if x.get("auto") is not None:
+            teile.append(f"🚗 {x['auto']} Min.")
+        if teile:
+            zeilen.append(" · ".join(teile) + f" bis {x['ziel']}")
+    return zeilen
+
+
 def telegram(text_html, url=None, knopf="Anzeige öffnen", zustand=None, extra=None):
     token = os.environ.get("TELEGRAM_TOKEN", "").strip()
     if not token:
@@ -92,10 +116,12 @@ def telegram(text_html, url=None, knopf="Anzeige öffnen", zustand=None, extra=N
     if not ids:
         return False
     daten = {"text": text_html, "parse_mode": "HTML", "disable_web_page_preview": False}
-    reihe = [{"text": knopf, "url": url}] if url else []
-    reihe += [{"text": t, "url": u} for t, u in (extra or []) if u]
-    if reihe:
-        daten["reply_markup"] = {"inline_keyboard": [reihe]}
+    reihen = [[{"text": knopf, "url": url}]] if url else []
+    zweite = [{"text": t, "url": u} for t, u in (extra or []) if u]
+    if zweite:
+        reihen.append(zweite)
+    if reihen:
+        daten["reply_markup"] = {"inline_keyboard": reihen}
     erfolg = False
     for chat_id in ids:  # mehrere IDs mit Komma trennen, z. B. "123,-100456"
         try:
@@ -160,11 +186,15 @@ def wohnung_melden(w, zustand=None, neu=True):
         zeilen.append("❔ WBS: unklar – bitte in der Anzeige prüfen")
     if w.get("frei_ab"):
         zeilen.append(f"📅 frei ab {e(w['frei_ab'])}")
+    for z in wege_text(w):
+        zeilen.append(e(z))
     if w.get("titel"):
         zeilen.append(f"<i>{e(w['titel'][:150])}</i>")
     if w.get("url"):
         zeilen.append(f'\n🔗 <a href="{e(w["url"], quote=True)}">Zum Angebot</a>\n{e(w["url"])}')
-    karte = maps_link(w.get("adresse"))
-    ok1 = telegram("\n".join(zeilen), w.get("url"), "Anzeige öffnen", zustand, [("📍 Google Maps", karte)])
+    knoepfe = [("📍 Karte", maps_link(w.get("adresse")))]
+    for x in (w.get("wege") or [])[:2]:
+        knoepfe.append((f"🧭 Route {x['ziel']}", route_link(w.get("adresse"), x.get("ziel_adresse"))))
+    ok1 = telegram("\n".join(zeilen), w.get("url"), "Anzeige öffnen", zustand, knoepfe)
     ok2 = ntfy(kopf.replace("🏠 ", ""), "\n".join(z for z in (ort, w.get("titel", "")) if z), w.get("url"))
     return ok1 or ok2

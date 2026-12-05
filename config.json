@@ -8,13 +8,24 @@
   "max_warmmiete": null,
   "wbs_erlaubt": false,
   "wbs_unklar_zeigen": true,
-  "max_nachrichten_pro_lauf": 8
+  "max_nachrichten_pro_lauf": 8,
+  "max_oepnv_minuten": null
  },
  "_hinweis_push": "wbs_erlaubt=false: Wohnungen, die einen WBS verlangen, werden ignoriert. wbs_unklar_zeigen=true: Wohnungen ohne WBS-Angabe trotzdem melden. max_warmmiete=null heißt: egal.",
  "bezirke_ausschliessen": [
   "Marzahn-Hellersdorf"
  ],
  "_hinweis_bezirke": "Wohnungen aus diesen Bezirken, Ortsteilen oder Postleitzahlen kommen nicht per Telegram und sind auf der Seite ausgeblendet. Beispiel: [\"Marzahn-Hellersdorf\", \"Spandau\", \"13583\"]. Leere Liste [] = alle Bezirke.",
+ "ziele": [
+  {
+   "name": "Körnerpark",
+   "adresse": "Schierker Straße 8, 12051 Berlin",
+   "lat": 52.47139,
+   "lon": 13.4379
+  }
+ ],
+ "abfahrt_uhrzeit": "07:30",
+ "_hinweis_ziele": "Für jede Wohnung werden die Fahrzeiten zu diesen Zielen berechnet (Bus & Bahn: BVG-Fahrplan, Abfahrt werktags zur angegebenen Uhrzeit; Auto: OpenStreetMap ohne Stau). Weitere Ziele einfach ergänzen, z. B. {\"name\": \"Zweites Ziel\", \"adresse\": \"Musterstraße 1, 10115 Berlin\"} – lat/lon sind dann nicht nötig.",
  "nebenkosten_schaetzung_pro_qm": 3.0,
  "_hinweis_nebenkosten": "Manche Anbieter (Vonovia, Deutsche Wohnen, GCP) nennen nur die Kaltmiete. Dann wird warm = kalt + diese Euro pro m² geschätzt.",
  "vollsuche_alle_stunden": 6,
@@ -98,5 +109,6 @@
    "name": "Gewobag direkt",
    "url": "https://www.gewobag.de/fuer-mietinteressentinnen/mietangebote/"
   }
- ]
+ ],
+ "wege_max_pro_lauf": 40
 }
