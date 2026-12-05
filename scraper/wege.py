@@ -161,6 +161,8 @@ def berechne(wohnungen, cfg, zustand, jetzt_iso):
                 neu["t"] = jetzt_iso
                 cache[key] = eintrag = neu
                 neu_berechnet += 1
+                if neu_berechnet <= 3:
+                    print(f"    {w.get('adresse')}: {list(neu['ziele'].values())}")
             except (requests.RequestException, ValueError) as e:
                 # Dienst gerade nicht erreichbar: in diesem Lauf nichts weiter rechnen, nichts falsch merken
                 print(f"  Fahrzeiten-Dienst nicht erreichbar ({e}) – nächster Versuch beim nächsten Lauf")
