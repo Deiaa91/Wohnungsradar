@@ -18,17 +18,15 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: wohnungsradar
-  cancel-in-progress: false
-
 jobs:
+  # 1) Suchen + Telegram. Läuft unabhängig von der Webseite,
+  #    damit ein hängendes Veröffentlichen die Suche nie mehr blockiert.
   suchen:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: wohnungsradar-suche
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -65,15 +63,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
-      - id: deploy
-        uses: actions/deploy-pages@v4
-        continue-on-error: true
-      - name: Kurz warten und erneut veröffentlichen (GitHub hakt manchmal)
-        if: steps.deploy.outcome == 'failure'
-        run: sleep 45
-      - id: deploy2
-        if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
 
       - name: Lebenszeichen (sonst schaltet GitHub den Zeitplan nach 60 Tagen ohne Commit ab)
         run: |
@@ -85,3 +74,26 @@ jobs:
             git commit -m "Lebenszeichen"
             git push
           fi
+
+  # 2) Webseite veröffentlichen. Ein neuer Lauf ersetzt einen alten,
+  #    der hier hängen geblieben ist.
+  veroeffentlichen:
+    needs: suchen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: wohnungsradar-seite
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Kurz warten und erneut veröffentlichen (GitHub hakt manchmal)
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
